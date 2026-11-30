@@ -2,6 +2,8 @@ module github.com/discoverygarden/solr-user-operator
 
 go 1.26.0
 
+toolchain go1.26.11
+
 require (
 	github.com/apache/solr-operator v0.9.1
 	github.com/onsi/ginkgo/v2 v2.22.0
