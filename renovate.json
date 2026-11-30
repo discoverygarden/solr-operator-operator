@@ -3,7 +3,7 @@
   "extends": [
     "local>discoverygarden/renovate-config"
   ],
-  "prConcurrentLimit": 3,
+  "postUpdateOptions": ["gomodTidy"],
   "github-actions": {
     "fileMatch": [".*\\.ya?ml$"]
   },
@@ -22,6 +22,24 @@
         "github.com/apache/solr-operator"
       ],
       "groupName": "kubernetes and operator libraries"
+    },
+    {
+      "description": "The chart's own image tag is bumped by hand with Chart.yaml; a Renovate bump labelled patch would cut a new image on every merge.",
+      "matchPackageNames": ["ghcr.io/discoverygarden/solr-operator-operator"],
+      "enabled": false
+    },
+    {
+      "description": "Offer Go patch releases separately from the next minor.",
+      "matchDatasources": ["golang-version"],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Toolchain patch bumps only change CI, so merge them without a release.",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["toolchain"],
+      "matchUpdateTypes": ["patch"],
+      "labels": ["no-update"],
+      "automerge": true
     }
   ]
 }
