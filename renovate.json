@@ -1,0 +1,45 @@
+{
+  "$schema": "https://docs.renovatebot.com/renovate-schema.json",
+  "extends": [
+    "local>discoverygarden/renovate-config"
+  ],
+  "postUpdateOptions": ["gomodTidy"],
+  "github-actions": {
+    "fileMatch": [".*\\.ya?ml$"]
+  },
+  "packageRules": [
+    {
+      "description": "No smoke test covers the operator, and its direct dependencies are about two years behind, so Go module updates need a human instead of the shared patch/minor automerge.",
+      "matchManagers": ["gomod"],
+      "automerge": false
+    },
+    {
+      "description": "k8s.io, controller-runtime and solr-operator have to move together, so bump them as one reviewed PR.",
+      "matchManagers": ["gomod"],
+      "matchPackageNames": [
+        "/^k8s\\.io\\//",
+        "/^sigs\\.k8s\\.io\\//",
+        "github.com/apache/solr-operator"
+      ],
+      "groupName": "kubernetes and operator libraries"
+    },
+    {
+      "description": "The chart's own image tag is bumped by hand with Chart.yaml; a Renovate bump labelled patch would cut a new image on every merge.",
+      "matchPackageNames": ["ghcr.io/discoverygarden/solr-operator-operator"],
+      "enabled": false
+    },
+    {
+      "description": "Offer Go patch releases separately from the next minor.",
+      "matchDatasources": ["golang-version"],
+      "separateMinorPatch": true
+    },
+    {
+      "description": "Toolchain patch bumps only change CI, so merge them without a release.",
+      "matchManagers": ["gomod"],
+      "matchDepTypes": ["toolchain"],
+      "matchUpdateTypes": ["patch"],
+      "labels": ["no-update"],
+      "automerge": true
+    }
+  ]
+}
