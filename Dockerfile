@@ -23,6 +23,25 @@ COPY internal/ internal/
 # by leaving it empty we can ensure that the container and binary shipped on it will have the same platform.
 RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o manager cmd/main.go
 
+# --------------------------------------
+# Package manifest: the final stage is distroless (no shell), so the builder prints what the
+# shipped binary was linked with, read from the binary itself, to the build log as
+#   DGI-PKG <arch> gostd <Go toolchain version, e.g. 1.26.0>
+#   DGI-PKG <arch> gomod <module path> <module version>
+# (a dependency replaced by another module prints the replacement; one replaced by a local
+# directory prints nothing). Security checks read versions from the image build's job log.
+# Keep this right after `go build`; it always exits 0.
+# --------------------------------------
+RUN a=$(uname -m); \
+  go version -m manager 2>/dev/null | awk -v a="$a" -F'\t' ' \
+    function flush() { if (d != "") print "DGI-PKG", a, "gomod", d; d = "" } \
+    NR == 1 { v = $0; sub(/^[^:]*:[ \t]*/, "", v); sub(/^go/, "", v); split(v, t, " "); if (t[1] != "") print "DGI-PKG", a, "gostd", t[1]; next } \
+    $2 == "dep" { flush(); if ($4 != "") d = $3 " " $4; next } \
+    $2 == "=>" { d = ($4 != "" ? $3 " " $4 : ""); next } \
+    { flush() } \
+    END { flush() }'; \
+  true
+
 # Use distroless as minimal base image to package the manager binary
 # Refer to https://github.com/GoogleContainerTools/distroless for more details
 FROM gcr.io/distroless/static:nonroot
