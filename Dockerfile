@@ -28,8 +28,11 @@ RUN CGO_ENABLED=0 GOOS=${TARGETOS:-linux} GOARCH=${TARGETARCH} go build -a -o ma
 # shipped binary was linked with, read from the binary itself, to the build log as
 #   DGI-PKG <arch> gostd <Go toolchain version, e.g. 1.26.0>
 #   DGI-PKG <arch> gomod <module path> <module version>
+#   DGI-PKG <arch> gomodcount <N>
 # (a dependency replaced by another module prints the replacement; one replaced by a local
-# directory prints nothing). Security checks read versions from the image build's job log.
+# directory prints nothing). gomodcount is counted in a second, separate pass over the same
+# listing, so a reader can prove it got every gomod line of that arch.
+# Security checks read versions from the image build's job log.
 # Keep this right after `go build`; it always exits 0.
 # --------------------------------------
 RUN a=$(uname -m); \
@@ -40,6 +43,10 @@ RUN a=$(uname -m); \
     $2 == "=>" { d = ($4 != "" ? $3 " " $4 : ""); next } \
     { flush() } \
     END { flush() }'; \
+  go version -m manager 2>/dev/null | awk -v a="$a" -F'\t' ' \
+    $2 == "dep" { n++ } \
+    $2 == "=>" && $4 == "" { n-- } \
+    END { print "DGI-PKG", a, "gomodcount", n + 0 }'; \
   true
 
 # Use distroless as minimal base image to package the manager binary
