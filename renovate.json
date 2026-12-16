@@ -5,7 +5,9 @@
   ],
   "postUpdateOptions": ["gomodTidy"],
   "github-actions": {
-    "fileMatch": [".*\\.ya?ml$"]
+    "managerFilePatterns": [
+      "/.*\\.ya?ml$/"
+    ]
   },
   "packageRules": [
     {
